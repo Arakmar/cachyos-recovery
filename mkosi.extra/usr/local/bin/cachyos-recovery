@@ -28,7 +28,7 @@ declare -r SYSTEM_REBOOT_LABEL=$'Reboot'
 declare -r SYSTEM_REBOOT_DESC=$'Reboot the system'
 declare -r SYSTEM_CHROOT_LABEL=$'Chroot into target system'
 declare -r SYSTEM_CHROOT_DESC=$'This allows you to get into your system to fix things on your own. Only for expert users. To exit from chroot use Ctrl+] for three times.'
-declare -r RECOVERY_HEADER=$'Welcome to the CachyOS recovery menu!\nIf you are here, your system is probably broken, right? :(\nHow I can help you?'
+declare -r RECOVERY_HEADER=$'Welcome to the CachyOS recovery menu!\nIf you are here, your system is probably broken, right? :(\nHow I can help you?\n\nTip: If you want to change your keyboard layout use Alt+Shift shortcut'
 
 ## Colors
 
