@@ -30,7 +30,8 @@ function generate_cmdline() {
         zpool \
         zpool_device \
         top_level_uuid \
-        options
+        options \
+        keymap
 
     srcdev="$(findmnt -vno SOURCE /)"
     srcdev_uuid="$(findmnt -no UUID /)"
@@ -81,7 +82,84 @@ function generate_cmdline() {
         fi
     done < <(lsblk -nslo NAME,TYPE /dev/disk/by-uuid/"${top_level_uuid}" 2>/dev/null)
 
+    if keymap="$(localectl status | grep -Po "\s*VC Keymap:\s*\K(.*)")"; then
+        if [[ "$keymap" != "(unset)" ]]; then
+            options="${options} vconsole.keymap=${keymap}"
+        fi
+    fi
+
     echo "${options}"
+}
+
+function create_keymap_addon() {
+    local target="${1}"
+    local tmp
+
+    if ! command -v xkbcli &>/dev/null; then
+        return 0
+    fi
+
+    if ! tmp="$(mktemp -d -t keymap.XXXXXX 2>&1)"; then
+        echo "Failed to create temporary directory: ${tmp}" >&2
+        return 1
+    fi
+
+    if ! mkdir -p "${tmp}/content/etc/cachyos-recovery"; then
+        echo "Failed to create cachyos-recovery directory" >&2
+        rmdir "${tmp}" || true
+        return 1
+    fi
+
+    if ! xkbcli dump-keymap > "${tmp}/content/etc/cachyos-recovery/keymap.xkb"; then
+        echo "Failed to generate XKB keymap for recovery" >&2
+        rm -rf "${tmp}" || true
+        return 1
+    fi
+
+    if ! printf '%s\n' "etc" "etc/cachyos-recovery" "etc/cachyos-recovery/keymap.xkb" \
+        | (cd "${tmp}/content" && cpio --quiet -o -H newc --owner=0:0 > "$tmp/keymap.cpio"); then
+        echo "Failed to create CPIO archive with XKB keymap for recovery" >&2
+        rm -rf "${tmp}" || true
+        return 1
+    fi
+
+    if ! ukify build \
+        --initrd="${tmp}/keymap.cpio" \
+        --output="${tmp}/keymap.addon.efi"; then
+        echo "Failed to generate keymap addon for CachyOS recovery image" >&2
+        rm -rf "${tmp}" || true
+        return 1
+    fi
+
+    if is_signing_needed; then
+        if ! sbctl sign "${tmp}/keymap.addon.efi"; then
+            echo "Failed to sign keymap addon, UEFI Secure Boot may not accept it" >&2
+            rm -rf "${tmp}"
+            return 1
+        fi
+    fi
+
+    if ! mkdir -p "${target}.extra.d"; then
+        echo "Failed to create addon directory for CachyOS recovery" >&2
+        rm -rf "${tmp}" || true
+        return 1
+    fi
+
+    if ! install -m644 "${tmp}/keymap.addon.efi" "${target}.extra.d/keymap.addon.efi.new"; then
+        rm -rf "${tmp}" || true
+        echo "Failed to copy cachyos-recovery keymap addon in ESP partition" >&2
+        return 1
+    fi
+
+    rm -rf "${tmp}"
+
+    if ! mv -f "${target}.extra.d/keymap.addon.efi.new" "${target}.extra.d/keymap.addon.efi"; then
+        rm -f "${target}.extra.d/keymap.addon.efi.new"
+        echo "Failed to install cachyos-recovery keymap addon" >&2
+        return 1
+    fi
+
+    return 0
 }
 
 function find_recovery_entry() {
@@ -392,6 +470,8 @@ function install_recovery_efi() {
             echo "Failed to sign root addon, UEFI Secure Boot may not accept it" >&2
         fi
     fi
+
+    create_keymap_addon "${target}" || echo "Failed to create keymap addon" >&2
 
     # Add boot entry in Limine if it's used
     if command -v limine-entry-tool &>/dev/null && [[ -e "${esp}/EFI/limine/limine_x64.efi" ]]; then
