@@ -30,7 +30,8 @@ function generate_cmdline() {
         zpool \
         zpool_device \
         top_level_uuid \
-        options
+        options \
+        keymap
 
     srcdev="$(findmnt -vno SOURCE /)"
     srcdev_uuid="$(findmnt -no UUID /)"
@@ -80,6 +81,12 @@ function generate_cmdline() {
             break
         fi
     done < <(lsblk -nslo NAME,TYPE /dev/disk/by-uuid/"${top_level_uuid}" 2>/dev/null)
+
+    if keymap="$(grep -Pox "KEYMAP=\K(.*)" /etc/vconsole.conf | tail -n1 2>/dev/null)"; then
+        if [[ -n "$keymap" && "$keymap" != "(unset)" ]]; then
+            options="${options} vconsole.keymap=${keymap}"
+        fi
+    fi
 
     echo "${options}"
 }
