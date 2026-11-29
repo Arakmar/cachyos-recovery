@@ -1,8 +1,8 @@
 # Maintainer: Vasiliy Stelmachenok <ventureo@cachyos.org>
 pkgbase=cachyos-recovery
 pkgname=('cachyos-recovery' 'cachyos-recovery-legacy')
-_tag="2026.11.24"
-pkgver=2026.11.24
+_tag="2026.11.29"
+pkgver=2026.11.29
 pkgrel=1
 url="https://github.com/CachyOS/cachyos-recovery"
 license=(GPL-3.0-or-later)
@@ -16,10 +16,10 @@ source=(
     95-recovery-remove.hook
 )
 sha256sums=(
-    '016d52783d2d84692d5d1d232dc4f02129960620bfcfac25cb2fce0bc8750788'
-    '4bbebdb92172cbe20036d896d5734bbfbee921671151e0713e47405a46aff269'
+    '2b7ff57cbc144b003926652bbb073f42ede68163d1c87802ce8b654a0cada15e'
+    '48fe6ad85db926f2dbe1988ab957ffbd2057e1c03b17b0adb15f6e27bdd5e474'
     'c634f15f09559af0848fe3a22fe58e80cceee7eeaeea327e22e6a899a89eccb8'
-    'be0efc377f4802ecd81a122017ae8022bf599063e676c5eece6bc52cb44a5346'
+    'f29646663e2db4128e64fb3e71714d88e720062945eb16f3936b898ac54515dd'
     '6b4d97ab00b0dc9ea941f1182e4e85b7e9dd30d7f162a2d18da86924916c1236'
     'a08cda4e0789e14ed3d498ff48fb41c0f04167b05e4f3ad3d237af4fa396e492'
 )
