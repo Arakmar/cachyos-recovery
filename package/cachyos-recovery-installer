@@ -426,7 +426,7 @@ function install_recovery_efi() {
 function create_grub_entry_efi() {
     local target="${1}"
     local esp="${2}"
-    local uuid esp_uuid
+    local uuid esp_uuid content
 
     while read -r uuid; do
         [[ -n "$uuid" ]] || continue
@@ -442,7 +442,7 @@ function create_grub_entry_efi() {
 
     target="${target#"${esp}"}"
 
-    cat << EOF | install -Dm755 /dev/stdin /etc/grub.d/50-cachyos-recovery || return 1
+    read -r -d '' content <<EOF
 #!/bin/sh
 exec tail -n +3 \$0
 
@@ -458,6 +458,15 @@ menuentry 'CachyOS Recovery' --id=cachyos-recovery {
     chainloader ${target}
 }
 EOF
+
+    if ! cmp -s <(echo "$content") /etc/grub.d/50-cachyos-recovery; then
+        if ! install -Dm755 <(echo "$content") /etc/grub.d/50-cachyos-recovery; then
+            echo "Failed to install GRUB entry" >&2
+            return 1
+        fi
+    else
+        return 0
+    fi
 
     if ! grub-mkconfig -o /boot/grub/grub.cfg; then
         echo "Failed to regenerate GRUB config" >&2
