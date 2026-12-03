@@ -93,7 +93,7 @@ be generated, then we don’t do anything with your current root.
 
 ## Matinainer
 
-- Vasiliy Stelmachenok <venutureo@cachyos.org>
+- Vasiliy Stelmachenok <ventureo@cachyos.org>
 
 ## License
 
